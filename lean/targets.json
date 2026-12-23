@@ -12,20 +12,6 @@
   "targets": {
     "proposition": {
       "kind": "written-result",
-      "state": "preparing",
-      "target_digest": "ea1178e27cee69f95c093d45dee057f34c42fa0b7660b9b2556db9d02304a149",
-      "source": {
-        "revision": "f408df2d609bb825948f98339d69f875b62315e6",
-        "path": "README.md",
-        "sha256": "5cf78fba98e10bb4226d90524afbe62dcfae711903b01f62e4b87bc684add326",
-        "authors": [
-          "Ethan Yu",
-          "Alois P. Heinz",
-          "Andre Ruiz Loera"
-        ],
-        "locator": "Ethan Yu, OEIS A397619, revision twenty five, lines two through seven and thirty five through thirty eight, the table and the complete example of order five.",
-        "prior_credit": "Ethan Yu provided the counts through order twenty, the example and Java program. Alois P. Heinz added orders twenty one through twenty three and Andre Ruiz Loera added orders twenty four through twenty seven. James C. McMahon supplied the Mathematica program. Formal Conjectures verifies counts through order five."
-      },
       "reading": {
         "en": {
           "statement": "Let $a(n)$ count the permutations $(p_1,\\ldots,p_n)$ of $1,\\ldots,n$ such that\n$$p_i p_{i+1}+1\\ \\text{is prime for every }1\\le i<n.$$\nOnly consecutive entries are tested. Count a permutation and its reversal separately if they differ. Include the empty permutation when $n=0$.\n\nThe counts $a(0)$ through $a(27)$, in order across the rows, are\n\n$1,1,2,2$\n\n$8,4,40,40$\n\n$56,88,1288,1040$\n\n$18200,17600,158194,173100$\n\n$2218366,817516$\n\n$45303282,4998932$\n\n$51800326,59441320$\n\n$3931035158,1206962488$\n\n$57085150898,25000385878$\n\n$1011984855438,696555511396$\n\nAt $n=5$ the valid orders are $(5,2,1,4,3)$ and $(5,2,3,4,1)$ and their reversals. The four tests on the first order give $11,3,5,13$.",
@@ -37,7 +23,45 @@
           "title": "相邻两项乘积加一为素数的排列计数，从零阶到二十七阶",
           "value": "每阶给出一个例子就足以说明该阶有解。这张表还要求逐阶准确计数，不能漏掉反向排列。"
         }
-      }
+      },
+      "review": {
+        "boundary_cases": "List positions start at zero and include 27. At five the membership equivalence checks all four orders. The zip uses the first four and the last four labels of the first example.",
+        "correspondence": {
+          "conclusion": "The listed counts, complete list at five and four example values all agree.",
+          "correspondence": "The list begins at one and contains n successive natural numbers. Each list permutation occurs once since the labels are distinct. IsChain checks each consecutive pair in that order and stops at the last entry. A list of length zero or one passes without any pair test. Filtering and taking the length gives the count. List positions start at zero and include 27. At five the membership equivalence checks all four orders. The zip uses the first four and the last four labels of the first example.",
+          "definitions": "The first entry gives $a(0)$. The example at $n=5$ specifies every valid order.",
+          "hypotheses": "Each size from zero through twenty seven.",
+          "reviewer": "site-review-6h9NwQ7CTyTT3tv3YtNBPTbPoVk-PUUrhCDfVyYsno8",
+          "scope": "List positions start at zero and include 27. At five the membership equivalence checks all four orders. The zip uses the first four and the last four labels of the first example.",
+          "source_statement": "Let $a(n)$ count the permutations $(p_1,\\ldots,p_n)$ of $1,\\ldots,n$ such that\n$$p_i p_{i+1}+1\\ \\text{is prime for every }1\\le i<n.$$\nOnly consecutive entries are tested. Count a permutation and its reversal separately if they differ. Include the empty permutation when $n=0$.\n\nThe counts $a(0)$ through $a(27)$, in order across the rows, are\n\n$1,1,2,2$\n\n$8,4,40,40$\n\n$56,88,1288,1040$\n\n$18200,17600,158194,173100$\n\n$2218366,817516$\n\n$45303282,4998932$\n\n$51800326,59441320$\n\n$3931035158,1206962488$\n\n$57085150898,25000385878$\n\n$1011984855438,696555511396$\n\nAt $n=5$ the valid orders are $(5,2,1,4,3)$ and $(5,2,3,4,1)$ and their reversals. The four tests on the first order give $11,3,5,13$."
+        },
+        "dependencies": "List permutations of distinct natural numbers, the consecutive pair relation, primality and counting. The parity statement also uses divisibility and remainders.",
+        "domains": "The first entry gives $a(0)$. The example at $n=5$ specifies every valid order.",
+        "evidence": {
+          "audit_sha256": "d2dd917c6176f6782a500b54f1ea98f752b6d876487b9b46845a5eda409352c1",
+          "owner_pull_request": 1,
+          "proposal_sha256": "0c4e7a95311b39691b6d0b95bd70c4ae58c1bd82543d57649c4492ea4223a91b"
+        },
+        "nonvacuity": "The empty permutation contributes one. The example at five contributes two different orders and both reversals.",
+        "preparer": "site-publication-f408df2d609bb825948f98339d69f875b62315e6",
+        "reviewer": "site-review-6h9NwQ7CTyTT3tv3YtNBPTbPoVk-PUUrhCDfVyYsno8",
+        "source_sha256": "5cf78fba98e10bb4226d90524afbe62dcfae711903b01f62e4b87bc684add326",
+        "target_digest": "ea1178e27cee69f95c093d45dee057f34c42fa0b7660b9b2556db9d02304a149"
+      },
+      "source": {
+        "authors": [
+          "Ethan Yu",
+          "Alois P. Heinz",
+          "Andre Ruiz Loera"
+        ],
+        "locator": "Ethan Yu, OEIS A397619, revision twenty five, lines two through seven and thirty five through thirty eight, the table and the complete example of order five.",
+        "path": "README.md",
+        "prior_credit": "Ethan Yu provided the counts through order twenty, the example and Java program. Alois P. Heinz added orders twenty one through twenty three and Andre Ruiz Loera added orders twenty four through twenty seven. James C. McMahon supplied the Mathematica program. Formal Conjectures verifies counts through order five.",
+        "revision": "f408df2d609bb825948f98339d69f875b62315e6",
+        "sha256": "5cf78fba98e10bb4226d90524afbe62dcfae711903b01f62e4b87bc684add326"
+      },
+      "state": "ready",
+      "target_digest": "ea1178e27cee69f95c093d45dee057f34c42fa0b7660b9b2556db9d02304a149"
     }
   }
 }
