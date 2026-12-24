@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 if [ "$#" -lt 1 ]; then
-    printf '%s\n' 'Usage: replay.sh /path/to/Count.lean [14] [15] [16]' >&2
+    printf '%s\n' 'Usage: replay.sh /path/to/Count.lean [14] [15] [16] [17]' >&2
     exit 2
 fi
 count_source=$1
@@ -40,13 +40,15 @@ for order in 12 13; do
 done
 
 for order in "$@"; do
+    set --
     case "$order" in
         14) cutoff=2500; batch_cost=35000 ;;
         15) cutoff=1500; batch_cost=40000 ;;
         16) cutoff=1600; batch_cost=50000 ;;
+        17) cutoff=1100; batch_cost=42000; compile YuParity; set -- --parity ;;
         *) printf '%s\n' "Unsupported memoized order: $order" >&2; exit 2 ;;
     esac
-    python3 "$evidence/generate_memo_certificate.py" "$order" "$cutoff" "$batch_cost" "$replay/memo$order"
+    python3 "$evidence/generate_memo_certificate.py" "$order" "$cutoff" "$batch_cost" "$replay/memo$order" "$@"
     (
         cd "$replay/memo$order"
         while IFS="$(printf '\t')" read -r digest name; do

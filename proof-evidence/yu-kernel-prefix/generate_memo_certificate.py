@@ -1,12 +1,19 @@
 """Emit kernel checks sharing subproblems above a specified search size."""
+from argparse import ArgumentParser
 from collections import defaultdict
 from functools import cache
 from math import isqrt
 from pathlib import Path
-import sys
 
-n, cutoff, batch_cost = map(int, sys.argv[1:4])
-out = Path(sys.argv[4])
+parser = ArgumentParser(description=__doc__)
+parser.add_argument("order", type=int)
+parser.add_argument("cutoff", type=int)
+parser.add_argument("batch_cost", type=int)
+parser.add_argument("output", type=Path)
+parser.add_argument("--parity", action="store_true")
+options = parser.parse_args()
+n, cutoff, batch_cost = options.order, options.cutoff, options.batch_cost
+out = options.output
 out.mkdir(parents=True, exist_ok=True)
 prefix = f"YuMemo{n}"
 
@@ -40,6 +47,11 @@ def label(a, mask):
 def expression(a, mask):
     return f"Yu.Core.total {mask.bit_count()} (some {a}) {list(vertices(mask))}"
 
+odd_mask = sum(1 << v for v in range(1, n + 1, 2))
+
+def parity_impossible(last, mask):
+    return options.parity and 2 * (mask & odd_mask).bit_count() > mask.bit_count() + (1 - last % 2)
+
 states = set()
 
 def visit(a, mask):
@@ -47,7 +59,7 @@ def visit(a, mask):
     if state in states:
         return
     states.add(state)
-    if totals(a, mask)[0] > cutoff:
+    if not parity_impossible(a, mask) and totals(a, mask)[0] > cutoff:
         for child in children(a, mask):
             visit(*child)
 
@@ -79,14 +91,25 @@ for size, entries in sorted(by_size.items()):
             visits, count = totals(a, mask)
             name = label(a, mask)
             body.append(f"theorem {name} : {expression(a, mask)} = {count} := by")
-            if visits <= cutoff:
+            if parity_impossible(a, mask):
+                assert count == 0
+                imports.add("YuParity")
+                body.append(
+                    f"  exact Yu.Core.parity_zero_some {a} {list(vertices(mask))}"
+                    " (by decide) (by decide) (by decide) (by decide) (by decide)"
+                )
+            elif visits <= cutoff:
                 body.append("  decide +kernel")
             else:
                 arms = children(a, mask)
                 imports.update(known[child] for child in arms)
                 terms = ",\n    ".join(expression(*child) for child in arms)
                 body.append(f"  change (List.sum [\n    {terms}]) = {count}")
-                body.append("  simp only [" + ", ".join(label(*child) for child in arms) + "] <;> rfl")
+                rewrites = ", ".join(label(*child) for child in arms)
+                if options.parity:
+                    body.append(f"  (simp only [{rewrites}]; rfl)")
+                else:
+                    body.append(f"  simp only [{rewrites}] <;> rfl")
             body.append("")
             known[(a, mask)] = module
         content = "\n".join(
@@ -96,7 +119,7 @@ for size, entries in sorted(by_size.items()):
 
     for state in entries:
         visits = totals(*state)[0]
-        predicted = visits if visits <= cutoff else 25
+        predicted = 100 if parity_impossible(*state) else (visits if visits <= cutoff else 25)
         if batch and cost + predicted > batch_cost:
             emit(batch)
             batch = []
