@@ -1,12 +1,14 @@
 #!/bin/sh
 set -eu
-if [ "$#" -ne 1 ]; then
-    printf '%s\n' 'Usage: replay.sh /path/to/Count.lean' >&2
+if [ "$#" -lt 1 ]; then
+    printf '%s\n' 'Usage: replay.sh /path/to/Count.lean [14] [15]' >&2
     exit 2
 fi
+count_source=$1
+shift
 evidence=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 root=$(CDPATH= cd -- "$evidence/../.." && pwd)
-actual=$(shasum -a 256 "$1" | awk '{print $1}')
+actual=$(shasum -a 256 "$count_source" | awk '{print $1}')
 expected=$(cat "$evidence/Count.sha256")
 if [ "$actual" != "$expected" ]; then
     printf '%s\n' 'Count.lean does not match the recurrence proof used for this checkpoint.' >&2
@@ -15,7 +17,7 @@ fi
 replay=$(mktemp -d)
 trap 'rm -r "$replay"' EXIT
 cp "$root/lean/targets/proposition/Target.lean" "$replay/Target.lean"
-cp "$1" "$replay/Count.lean"
+cp "$count_source" "$replay/Count.lean"
 cp "$evidence"/*.lean "$replay/"
 cd "$replay"
 dependency_path=${LEAN_PATH:?Set LEAN_PATH to the pinned Mathlib environment}
@@ -35,4 +37,29 @@ for order in 12 13; do
     done
     compile "YuSplit$order"
     leanchecker "+$toolchain" "YuSplit$order"
+done
+
+for order in "$@"; do
+    case "$order" in
+        14) cutoff=2500; batch_cost=35000 ;;
+        15) cutoff=1500; batch_cost=40000 ;;
+        *) printf '%s\n' "Unsupported memoized order: $order" >&2; exit 2 ;;
+    esac
+    python3 "$evidence/generate_memo_certificate.py" "$order" "$cutoff" "$batch_cost" "$replay/memo$order"
+    (
+        cd "$replay/memo$order"
+        while IFS="$(printf '\t')" read -r digest name; do
+            actual=$(shasum -a 256 "$name" | awk '{print $1}')
+            if [ "$actual" != "$digest" ]; then
+                printf '%s\n' "Certificate source mismatch: $name" >&2
+                exit 1
+            fi
+        done < "$evidence/order$order-hashes.tsv"
+        export LEAN_PATH="$PWD:$LEAN_PATH"
+        for batch in YuMemo"$order"Batch*.lean; do
+            compile "${batch%.lean}"
+        done
+        compile "YuMemo${order}Result"
+        leanchecker "+$toolchain" "YuMemo${order}Result"
+    )
 done
