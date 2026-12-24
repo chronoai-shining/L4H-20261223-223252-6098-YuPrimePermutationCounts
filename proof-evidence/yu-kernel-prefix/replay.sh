@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 if [ "$#" -lt 1 ]; then
-    printf '%s\n' 'Usage: replay.sh /path/to/Count.lean [14] [15]' >&2
+    printf '%s\n' 'Usage: replay.sh /path/to/Count.lean [14] [15] [16]' >&2
     exit 2
 fi
 count_source=$1
@@ -43,6 +43,7 @@ for order in "$@"; do
     case "$order" in
         14) cutoff=2500; batch_cost=35000 ;;
         15) cutoff=1500; batch_cost=40000 ;;
+        16) cutoff=1600; batch_cost=50000 ;;
         *) printf '%s\n' "Unsupported memoized order: $order" >&2; exit 2 ;;
     esac
     python3 "$evidence/generate_memo_certificate.py" "$order" "$cutoff" "$batch_cost" "$replay/memo$order"
