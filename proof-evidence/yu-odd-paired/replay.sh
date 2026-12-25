@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
-if [ "$#" -ne 2 ]; then
-    printf '%s\n' 'Usage: replay.sh /path/to/Count.lean /path/to/a-new-replay-directory' >&2
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
+    printf '%s\n' 'Usage: replay.sh /path/to/Count.lean /path/to/a-new-replay-directory [19]' >&2
     exit 2
 fi
 
@@ -10,6 +10,11 @@ root=$(CDPATH= cd -- "$evidence/../.." && pwd)
 earlier="$root/proof-evidence/yu-kernel-prefix"
 count_source=$1
 replay=$2
+order=${3:-}
+case "$order" in
+    ""|19) ;;
+    *) printf '%s\n' "Unsupported order: $order" >&2; exit 2 ;;
+esac
 expected_count=$(cat "$earlier/Count.sha256")
 actual_count=$(shasum -a 256 "$count_source" | awk '{print $1}')
 if [ "$actual_count" != "$expected_count" ]; then
@@ -34,3 +39,24 @@ for module in Target Count YuFastCount YuCore YuCoreBridge YuParity YuTightParit
     compile "$module"
 done
 elan run "$toolchain" leanchecker YuPaired
+
+if [ "$order" = 19 ]; then
+    python3 "$evidence/generate_paired_certificate.py" 19 850 180000 "$PWD/paired19"
+    cp "$evidence/YuPairedOrder19Audit.lean" "$PWD/paired19/"
+    cd "$PWD/paired19"
+    while IFS="$(printf '\t')" read -r digest name; do
+        actual=$(shasum -a 256 "$name" | awk '{print $1}')
+        if [ "$actual" != "$digest" ]; then
+            printf '%s\n' "Certificate source mismatch: $name" >&2
+            exit 1
+        fi
+    done < "$evidence/paired19-hashes.tsv"
+    export LEAN_PATH="$PWD:$LEAN_PATH"
+    for batch in YuPair19Batch*.lean; do
+        compile "${batch%.lean}"
+    done
+    compile YuPair19Result
+    compile YuPairedOrder19Audit
+    elan run "$toolchain" leanchecker YuPair19Result
+    elan run "$toolchain" leanchecker YuPairedOrder19Audit
+fi
